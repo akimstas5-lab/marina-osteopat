@@ -1097,7 +1097,13 @@ window.Zapis=(function(){
   function copy(where){
     var ok=function(){note('Текст скопирован — вставьте его в чат '+where+' и отправьте')};
     var bad=function(){note('Скопировать не получилось: выделите текст и скопируйте сами или просто напишите, что беспокоит')};
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg.value.trim()).then(ok,bad);else bad();
+    // копируем сразу, до открытия новой вкладки: writeText не успевает — страница уже теряет фокус
+    var text=msg.value.trim(),done=false,back=d.activeElement,t=d.createElement('textarea');
+    t.value=text;t.readOnly=true;t.setAttribute('aria-hidden','true');t.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;min-height:0;padding:0;opacity:0;font-size:16px';
+    book.appendChild(t);t.focus({preventScroll:true});t.select();t.setSelectionRange(0,text.length);
+    try{done=d.execCommand('copy')}catch(e){}
+    t.remove();if(back&&back.focus)back.focus({preventScroll:true});
+    if(done)ok();else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok,bad);else bad();
   }
   goMax.href=MAX;
   goMax.addEventListener('click',function(){copy('MAX')});
